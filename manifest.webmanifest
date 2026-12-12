@@ -1,0 +1,12 @@
+{
+  "name": "Shutter Tester",
+  "short_name": "Shutter",
+  "description": "Measure film camera shutter speeds from slow-motion video.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#14161a",
+  "theme_color": "#14161a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

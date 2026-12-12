@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shutter Tester</title>
+<meta name="theme-color" content="#14161a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { --bg:#14161a; --card:#1e2127; --line:#2e333b; --text:#e9e6df; --dim:#9aa0a8; --acc:#f2b84b; --ok:#5cc28a; --warn:#e7b443; --bad:#e86a5a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding:env(safe-area-inset-top) 0 40px; }
+  header { padding:18px 16px 6px; }
+  h1 { margin:0; font-size:24px; letter-spacing:.3px; }
+  h1 span { color:var(--acc); }
+  .sub { color:var(--dim); font-size:14px; margin-top:2px; }
+  main { max-width:720px; margin:0 auto; padding:0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 0; }
+  h2 { font-size:17px; margin:0 0 10px; }
+  label { display:block; font-size:14px; color:var(--dim); margin:10px 0 4px; }
+  input[type=text], input[type=number], select { width:100%; padding:11px 10px; font-size:16px; background:#111317; color:var(--text); border:1px solid var(--line); border-radius:8px; }
+  .row { display:flex; gap:10px; }
+  .row > div { flex:1; }
+  button, .filebtn { display:inline-block; width:100%; padding:14px; margin-top:12px; font-size:17px; font-weight:600; border:0; border-radius:10px; background:var(--acc); color:#1b1406; text-align:center; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); font-weight:500; font-size:15px; padding:10px; }
+  button:disabled { opacity:.5; }
+  input[type=file] { display:none; }
+  .small { font-size:13px; color:var(--dim); }
+  details summary { cursor:pointer; font-weight:600; }
+  details ol, details ul { padding-left:20px; margin:8px 0; }
+  details li { margin:5px 0; }
+  .progress { height:8px; background:#111317; border-radius:4px; overflow:hidden; margin-top:10px; display:none; }
+  .progress > div { height:100%; width:0; background:var(--acc); transition:width .2s; }
+  #status { margin-top:8px; font-size:14px; color:var(--dim); min-height:1em; }
+  #preview { width:160px; max-height:120px; border-radius:6px; background:#000; display:none; margin-top:10px; }
+  canvas#plot { width:100%; height:170px; background:#111317; border-radius:8px; display:block; margin-top:8px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:7px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:500; font-size:13px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .note { font-size:13px; color:var(--warn); margin-top:2px; }
+  .refbox { font-size:14px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:20px; font-size:12px; border:1px solid var(--line); color:var(--dim); margin-right:4px; }
+  .x { background:none; border:0; color:var(--dim); width:auto; padding:0 4px; margin:0; font-size:18px; }
+  .btnrow { display:flex; gap:8px; }
+</style>
+</head>
+<body>
+<header>
+  <main style="padding:0">
+    <h1>Shutter<span>Tester</span></h1>
+    <div class="sub">Measure your film camera's real shutter speeds from a slow-motion video.</div>
+  </main>
+</header>
+<main>
+
+  <div class="card">
+    <details>
+      <summary>How to set up (read first)</summary>
+      <ol>
+        <li><b>Open the camera back</b> (no film). Set the lens to its largest aperture and focus to infinity.</li>
+        <li><b>Light:</b> put a steady light in front of the lens. Daylight from a window or a battery LED torch works best. Avoid ceiling LED and fluorescent lamps: they flicker.</li>
+        <li><b>Phone:</b> hold the phone close behind the open back so the bright film gate <b>fills most of the picture</b>. Use a tripod or a stack of books. Nothing may move between clips.</li>
+        <li><b>Tip:</b> let a small piece of the steady light show beside the gate in the picture. The app uses it to notice if the phone changes its brightness.</li>
+        <li>In the Moto camera app, switch to <b>Slow motion</b> mode and choose the highest rate (<b>240 fps</b>) if it is offered.</li>
+        <li>Keep the light fairly <b>dim</b>. The gate should look clearly lit but not burnt-out white. Dim light makes the phone use its longest exposure, which fast speeds need.</li>
+        <li><b>First clip = reference:</b> set the camera to <b>1/8 s</b> (or 1/4–1/30), start filming, fire the shutter 2–3 times, stop. Analyse it here.</li>
+        <li>Then <b>one clip per speed</b>: set the speed, film, fire 2–5 times, stop (keep clips under ~10 s). Choose the same speed in the app and analyse.</li>
+        <li>Cock the shutter between firings with as little shaking as possible.</li>
+      </ol>
+      <p class="small">Range: 1 s to about 1/500 is realistic at 240 fps. 1/1000 can work but is less certain. This app is not a workshop-grade tester. Each reading shows a note when it is in doubt.</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>1. Camera</h2>
+    <div class="row">
+      <div>
+        <label for="camera">Camera name</label>
+        <input id="camera" type="text" placeholder="e.g. Yashica Mat 124G">
+      </div>
+      <div style="flex:0 0 120px">
+        <label for="fps">Filmed at (fps)</label>
+        <input id="fps" type="number" value="240" min="30" max="960" step="1">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Analyse a clip</h2>
+    <label for="speed">Speed set on the camera</label>
+    <select id="speed"></select>
+    <label class="filebtn" for="file" id="filelabel">Choose slow-motion video</label>
+    <input id="file" type="file" accept="video/*">
+    <div class="progress" id="progress"><div></div></div>
+    <video id="preview" muted playsinline></video>
+    <div id="status"></div>
+  </div>
+
+  <div class="card" id="clipcard" style="display:none">
+    <h2>Clip result</h2>
+    <div id="clipinfo" class="small"></div>
+    <canvas id="plot"></canvas>
+    <div class="small" style="margin-top:4px">Brightness of the gate over time. Shaded = shutter firings.</div>
+    <div id="clipevents" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Reference</h2>
+    <div id="refinfo" class="refbox"></div>
+    <button class="ghost" id="clearref">Clear reference</button>
+  </div>
+
+  <div class="card">
+    <h2>3. Results</h2>
+    <div id="results"></div>
+    <div class="small" style="margin-top:8px">EV = error in stops. <span class="ok">Green</span> within ⅓ stop, <span class="warn">yellow</span> within ⅔ stop, <span class="bad">red</span> more. "+" means slower than marked (more exposure).</div>
+    <div class="btnrow">
+      <button class="ghost" id="copy">Copy as text</button>
+      <button class="ghost" id="clear">Clear all</button>
+    </div>
+  </div>
+
+  <p class="small" style="text-align:center">Everything runs on your phone. No video is uploaded.</p>
+</main>
+<script src="analysis.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
